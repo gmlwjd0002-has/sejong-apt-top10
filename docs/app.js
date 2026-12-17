@@ -266,7 +266,7 @@ function chart(el, sale, je) {
   const y0 = Math.max(0, Math.floor(lo / step) * step), y1 = Math.max(y0 + step, Math.ceil(hi / step) * step);
   const X = d => l + (parse(d).getTime() - x0) / (x1 - x0) * (W - l - r), Y = v => t + (y1 - v) / (y1 - y0) * (H - t - b);
   let g = '';
-  for (let v = y0; v <= y1 + 1; v += step) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e7e7e7"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${+(v / 10000).toFixed(2)}억</text>`;
+  for (let v = y0; v <= y1 + 1; v += step) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ece4d3"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${+(v / 10000).toFixed(2)}억</text>`;
   const every = W < 480 ? 6 : 3;
   for (let i = 0; i < APT.months; i += every) {
     const d = new Date(now.getFullYear(), now.getMonth() - APT.months + 1 + i, 1);
@@ -279,7 +279,7 @@ function chart(el, sale, je) {
     return `<polyline points="${line.join(' ')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
       list.map(p => `<circle cx="${X(p.date)}" cy="${Y(p.price)}" r="4" fill="${c}" fill-opacity=".55" stroke="#fff"/>`).join('');
   };
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="매매와 전세 실거래가 추이. 값은 옆 거래 내역 표에 있습니다.">${g}${series(je, '#f47230')}${series(sale, '#257de0')}<circle id="hot" r="6" fill="none" stroke="#18211e" stroke-width="2" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="매매와 전세 실거래가 추이. 값은 옆 거래 내역 표에 있습니다.">${g}${series(je, '#3d5a80')}${series(sale, '#a87c1a')}<circle id="hot" r="6" fill="none" stroke="#241d12" stroke-width="2" visibility="hidden"/></svg><div class="tip" hidden></div>`;
   const tip = el.querySelector('.tip'), hot = el.querySelector('#hot'), svg = el.querySelector('svg');
   svg.onpointermove = e => {
     const q = svg.getBoundingClientRect(), k = W / q.width, mx = (e.clientX - q.left) * k, my = (e.clientY - q.top) * k;
@@ -413,10 +413,10 @@ let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() 
   const at = [36.4850399, 127.2996146];
   const m = L.map('officemap', { scrollWheelZoom: false }).setView([at[0] + .0004, at[1]], 17);
   tiles(m);
-  L.marker(at, { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: '', html: '<div class="opin"><img src="logo.svg" alt="">심플부동산 107호</div>', iconSize: [0, 0] }) }).addTo(m);
+  L.marker(at, { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: '', html: '<div class="opin"><img src="logo.svg?v=3" alt="">심플부동산 107호</div>', iconSize: [0, 0] }) }).addTo(m);
   try {
     const { bus } = await api('office', {});
-    bus.forEach(b => L.circleMarker([b.lat, b.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#257de0', fillOpacity: 1 }).bindTooltip(`${esc(b.name)} 정류장`).addTo(m));
+    bus.forEach(b => L.circleMarker([b.lat, b.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#a87c1a', fillOpacity: 1 }).bindTooltip(`${esc(b.name)} 정류장`).addTo(m));
     if (bus.length) $('#officebus').textContent = `가까운 버스정류장: ${bus.slice(0, 2).map(b => `${b.name} (${distText(b.d)})`).join(', ')}`;
   } catch { /* 정류장 표시는 부가 정보 */ }
 })();

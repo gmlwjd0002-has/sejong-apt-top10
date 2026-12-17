@@ -7,9 +7,9 @@
   box.setAttribute('aria-hidden', 'true');
   document.body.append(box);
 
-  const ceo = `<div class="r-ceo"><img src="ceo.jpg" width="92" height="92" alt=""><div><b>세종시 심플부동산</b><span>대표 노희정, 중개사무소 등록번호 36110-2025-00015</span><strong>010-8270-5700</strong><span>세종시 한누리대로 2016 타임빌딩 107호</span></div></div>`;
+  const ceo = `<div class="r-ceo"><img src="ceo.jpg" width="92" height="92" alt=""><div><b>심플부동산공인중개사</b><span>대표 노희정, 중개사무소 등록번호 36110-2025-00015</span><strong>010-8270-5700</strong><span>세종시 한누리대로 2016, 타임빌딩 107호</span></div></div>`;
   const sheet = (title, sub, body, no) => `<section class="sheet"><header><div><h1>${title}</h1><p>${sub}</p></div>
-    <div class="r-brand"><img src="logo.svg?v=2" width="30" height="30" alt=""><span><b>심플부동산</b><br>010-8270-5700</span></div></header>
+    <div class="r-brand"><img src="logo.svg?v=3" width="30" height="30" alt=""><span><b>심플부동산</b><br>010-8270-5700</span></div></header>
     ${body}<footer>자료: 국토교통부, 소상공인시장진흥공단, © OpenStreetMap 기여자. ${dot(TODAY)} 출력, 참고용이며 법적 효력이 없습니다.<span>${no} / 3</span></footer></section>`;
   const copy = sel => { const e = document.querySelector(sel); return e ? e.outerHTML.replace(/ id="[^"]*"/g, '') : ''; };
 
@@ -24,7 +24,7 @@
     const ar = +$('#area').value, list = APT.deals.filter(x => Math.floor(x.area) === ar);
     const deals = list.slice(0, 8).map(x => `<tr><td>${dot(x.date)}</td><td>${TYPE[x.type]}</td><td class="r">${x.floor}층</td><td class="r"><b>${priceText(x)}</b></td></tr>`).join('');
     const p2 = `<h2>단지 정보</h2>${copy('#info .facts')}<h2>시세 추이 <small>전용 ${ar}㎡, 최근 ${APT.months}개월</small></h2>
-      <div class="legend"><span><i style="background:#257de0"></i>매매</span><span><i style="background:#f47230"></i>전세 보증금</span><span>선은 월평균</span></div><div class="chart r-chart"></div>
+      <div class="legend"><span><i style="background:#a87c1a"></i>매매</span><span><i style="background:#3d5a80"></i>전세 보증금</span><span>선은 월평균</span></div><div class="chart r-chart"></div>
       <h2>최근 거래 <small>전용 ${ar}㎡</small></h2><table><thead><tr><th>계약일</th><th>유형</th><th class="r">층</th><th class="r">금액</th></tr></thead><tbody>${deals || '<tr><td colspan="4">신고된 거래가 없습니다.</td></tr>'}</tbody></table>`;
 
     const inf = INFRA && INFRA.k === a.k ? INFRA.groups.filter(g => g.items.length).map(g => `<div><h3>${g.title}</h3>${g.items.slice(0, 3).map(i => `<p><span>${esc(i.name)}</span><b>${distText(i.d)}</b></p>`).join('')}</div>`).join('') : '';
@@ -38,7 +38,7 @@
       sheet(esc(a.name), `${addr} (${esc(a.dong)})`, p2, 2) + sheet(`${esc(a.name)} 주변 정보`, addr, p3, 3);
     const c = box.querySelector('.r-chart');
     chart(c, list.filter(x => x.type === 'sale'), list.filter(x => x.type === 'jeonse'));
-    c.querySelectorAll('text').forEach(t => t.setAttribute('style', 'font:12px sans-serif;fill:#666'));
+    c.querySelectorAll('text').forEach(t => t.setAttribute('style', 'font:12px sans-serif;fill:#6a5d48'));
     // 항목이 많은 단지는 2쪽이 넘치지 않도록 거래 행을 줄인다
     const s2 = box.children[1], foot = s2.querySelector('footer'), t = s2.querySelector('table');
     while (t.getBoundingClientRect().bottom > foot.getBoundingClientRect().top - 6 && t.tBodies[0].rows.length > 2) t.tBodies[0].lastElementChild.remove();
