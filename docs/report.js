@@ -16,9 +16,9 @@
   function build() {
     if (!APT || !TOP) return false;
     const a = APT.apt, r = range(), period = r.from === r.to ? dot(TOP.from) : `${dot(TOP.from)} ~ ${dot(TOP.to)}`;
-    const place = esc(S.dong || '세종시 전체'), by = { price: '최고가', ppa: '3.3㎡당 가격', count: '거래량' }[S.sort];
-    const rows = TOP.items.map(i => `<tr${i.k === a.k ? ' class="me"' : ''}><td>${i.rank}</td><td><b>${esc(i.name)}</b></td><td>${esc(i.dong)}</td><td class="r">${i.area}㎡</td><td class="r">${i.floor}층</td><td>${dot(i.date)}</td><td class="r"><b>${priceText(i)}</b></td></tr>`).join('');
-    const p1 = `<table><thead><tr><th>순위</th><th>아파트</th><th>동</th><th class="r">전용면적</th><th class="r">층</th><th>계약일</th><th class="r">${S.type === 'wolse' ? '보증금 / 월세' : '금액'}</th></tr></thead><tbody>${rows || '<tr><td colspan="7">이 기간에 신고된 거래가 없습니다.</td></tr>'}</tbody></table>
+    const place = esc(S.dong || '세종시 전체'), by = { price: '최고가', ppa: '평당가', count: '거래량' }[S.sort];
+    const rows = TOP.items.map(i => `<tr${i.k === a.k ? ' class="me"' : ''}><td>${i.rank}</td><td><b>${esc(i.name)}</b></td><td>${esc(i.dong)}</td><td class="r">${i.area}㎡</td><td class="r">${i.floor}층</td><td>${dot(i.date)}</td><td class="r"><b>${priceText(i)}</b></td>${S.type === 'wolse' ? '' : `<td class="r">${n0(i.ppa)}만</td>`}<td class="r">${n0(i.count)}건</td></tr>`).join('');
+    const p1 = `<table><thead><tr><th>순위</th><th>아파트</th><th>동</th><th class="r">전용면적</th><th class="r">층</th><th>계약일</th><th class="r">${S.type === 'wolse' ? '보증금 / 월세' : '금액'}</th>${S.type === 'wolse' ? '' : '<th class="r">평당가</th>'}<th class="r">거래량</th></tr></thead><tbody>${rows || '<tr><td colspan="9">이 기간에 신고된 거래가 없습니다.</td></tr>'}</tbody></table><p class="r-note r-foot">금액은 단지별 대표 거래 1건, 거래량은 기간 안에 신고된 건수입니다.${S.type === 'wolse' ? '' : ' 평당가는 전용면적 3.3㎡당 가격입니다.'}</p>
       <h2>동별 시세 비교</h2><p class="r-note">${esc($('#dongnote').textContent.split('. ')[0])}</p><div class="r-dongs">${$('#dongs').innerHTML}</div>${ceo}`;
 
     const ar = +$('#area').value, list = APT.deals.filter(x => Math.floor(x.area) === ar);

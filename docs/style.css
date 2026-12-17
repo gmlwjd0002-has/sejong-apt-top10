@@ -60,6 +60,9 @@ h2 { font-size: 19px; letter-spacing: -.02em; }
 .tabs { display: flex; gap: 4px; }
 .tabs button { border: 0; background: none; padding: 6px 12px; font-weight: 700; color: var(--sub); border-bottom: 3px solid transparent; }
 .tabs button[aria-pressed=true] { color: var(--brand-ink); border-color: var(--brand); }
+.rankby { display: flex; align-items: center; gap: 10px; padding: 8px 18px 6px; font-size: 13px; color: var(--sub); }
+.seg button:disabled { opacity: .4; cursor: not-allowed; }
+.pr .hot { color: var(--brand-ink); font-weight: 700; }
 .note { padding: 2px 18px 8px; font-size: 13px; color: var(--sub); }
 .toplist { list-style: none; border-top: 1px solid var(--line); }
 .toplist button { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 8px 18px; min-height: 57px; }
@@ -210,9 +213,12 @@ figcaption { font-size: 13px; color: var(--sub); margin-top: 8px; }
 .r-note { font-size: 12px; color: var(--sub); margin: -4px 0 6px; }
 .sheet table { font-size: 12.5px; }
 .sheet th { position: static; }
-.sheet td, .sheet th { padding: 5px 7px; }
+.sheet td, .sheet th { padding: 5px 7px; white-space: nowrap; }
+.sheet td:nth-child(2) { white-space: normal; }
+.r-dongs .bar .track { white-space: nowrap; }
 .sheet .me td { background: var(--soft); }
 .sheet footer { position: absolute; left: 44px; right: 44px; bottom: 18px; margin: 0; padding: 7px 0 0; background: none; font-size: 10.5px; color: var(--sub); display: flex; justify-content: space-between; }
+.sheet .r-foot { margin: 6px 0 0; }
 .r-dongs { display: flex; flex-flow: column wrap; height: 262px; column-gap: 26px; }
 .r-dongs .bar { width: 340px; grid-template-columns: 64px 1fr; font-size: 12px; padding: 1px 0; background: none; }
 .r-dongs .bar .track i { flex: none; height: 11px; }

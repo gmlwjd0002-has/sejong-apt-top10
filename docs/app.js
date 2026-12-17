@@ -33,6 +33,10 @@ const fail = (el, e, retry) => {
 };
 const pressed = (root, v) => root.querySelectorAll('button[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
 
+// 동 목록에서 항상 맨 앞에 두는 동 (사무소가 있는 곳)
+const FIRST = '소담동';
+const firstDong = (list, name = x => x) => [...list].sort((a, b) => (name(b) === FIRST) - (name(a) === FIRST));
+
 /* ---------- 상태 ---------- */
 const S = { dong: '', type: 'sale', sort: 'price', period: 'month', base: TODAY, from: '', to: '', radius: '500', key: null };
 let topSeq = 0, aptSeq = 0;
@@ -108,7 +112,7 @@ async function loadTop() {
     TOP = d;
     renderDongs(d); fillApts();
     $('#topnote').textContent = d.total
-      ? `${S.dong || '세종시 전체'} ${TYPE[S.type]} 신고 ${n0(d.total)}건, ${n0(d.complexes)}개 단지 중 ${S.sort === 'count' ? '거래가 많은' : S.type === 'wolse' && S.sort === 'price' ? '월세가 높은' : S.sort === 'ppa' ? '3.3㎡당 가격이 높은' : '가격이 높은'} 순. 단지마다 대표 거래 1건`
+      ? `${S.dong || '세종시 전체'} ${TYPE[S.type]} 신고 ${n0(d.total)}건, ${n0(d.complexes)}개 단지 중 ${S.sort === 'count' ? '거래가 많은' : S.type === 'wolse' && S.sort === 'price' ? '월세가 높은' : S.sort === 'ppa' ? '평당가(3.3㎡당, 전용면적)가 높은' : '가격이 높은'} 순. 단지마다 대표 거래 1건`
       : '';
     drawPins(d.items);
     if (!d.items.length) {
@@ -117,7 +121,7 @@ async function loadTop() {
     }
     ol.innerHTML = d.items.map(i => `<li><button data-k="${esc(i.k)}" aria-pressed="false"><span class="rk">${i.rank}</span>
       <span><span class="nm">${esc(i.name)}</span><span class="meta">${esc(i.dong)} · 전용 ${i.area}㎡ · ${i.floor}층 · ${dot(i.date)}</span></span>
-      <span class="pr"><b>${priceText(i)}</b><small>${i.type === 'wolse' ? '보증금 / 월세' : `3.3㎡당 ${n0(i.ppa)}만`} · ${i.count}건</small></span></button></li>`).join('');
+      <span class="pr"><b>${priceText(i)}</b><small>${i.type === 'wolse' ? '보증금 / 월세' : `<span class="${S.sort === 'ppa' ? 'hot' : ''}">평당 ${n0(i.ppa)}만</span>`} · <span class="${S.sort === 'count' ? 'hot' : ''}">거래 ${n0(i.count)}건</span></small></span></button></li>`).join('');
     select(d.items[0].k);
   } catch (e) {
     if (seq !== topSeq) return;
@@ -127,11 +131,13 @@ async function loadTop() {
 }
 /* ---------- 동별 ---------- */
 function renderDongs(d) {
-  $('#dong').innerHTML = `<option value="">세종시 전체</option>${d.allDongs.map(n => `<option${n === S.dong ? ' selected' : ''}>${esc(n)}</option>`).join('')}`;
-  const w = S.type === 'wolse', val = x => w ? x.rent : x.ppa, m = Math.max(1, ...d.dongs.map(val));
-  $('#dongnote').textContent = `${w ? '평균 월세' : `${TYPE[S.type]} 3.3㎡당 평균가`} (전용면적 기준). 동을 누르면 그 동의 TOP 10을 보여줍니다.`;
-  $('#dongs').innerHTML = d.dongs.map(x => `<button class="bar" data-dong="${esc(x.name)}" aria-pressed="${x.name === S.dong}"><span>${esc(x.name)}</span>
-    <span class="track"><i style="width:${val(x) / m * 45}%"></i><b>${n0(val(x))}만</b><small>${w ? `보증금 ${won(x.price)} · ` : ''}${n0(x.count)}건</small></span></button>`).join('') || '<p class="hint">이 기간에 신고된 거래가 없습니다.</p>';
+  $('#dong').innerHTML = `<option value="">세종시 전체</option>${firstDong(d.allDongs).map(n => `<option${n === S.dong ? ' selected' : ''}>${esc(n)}</option>`).join('')}`;
+  const w = S.type === 'wolse', cnt = S.sort === 'count', val = x => cnt ? x.count : w ? x.rent : x.ppa, m = Math.max(1, ...d.dongs.map(val));
+  const list = firstDong([...d.dongs].sort((a, b) => val(b) - val(a)), x => x.name);
+  const price = x => w ? `월세 ${n0(x.rent)}만 · 보증금 ${won(x.price)}` : `평당 ${n0(x.ppa)}만`;
+  $('#dongnote').textContent = `${cnt ? `${TYPE[S.type]} 거래량` : w ? '평균 월세' : `${TYPE[S.type]} 평균 평당가 (3.3㎡당, 전용면적 기준)`}${list[0]?.name === FIRST ? `, ${FIRST} 먼저` : ''}. 동을 누르면 그 동의 TOP 10을 보여줍니다.`;
+  $('#dongs').innerHTML = list.map(x => `<button class="bar" data-dong="${esc(x.name)}" aria-pressed="${x.name === S.dong}"><span>${esc(x.name)}</span>
+    <span class="track"><i style="width:${val(x) / m * 45}%"></i><b>${cnt ? `${n0(x.count)}건` : `${n0(val(x))}만`}</b><small>${cnt ? price(x) : `${w ? `보증금 ${won(x.price)} · ` : ''}거래 ${n0(x.count)}건`}</small></span></button>`).join('') || '<p class="hint">이 기간에 신고된 거래가 없습니다.</p>';
 }
 function setDong(v) { S.dong = v; if (S.period === 'day' && !S.picked) S.base = ''; loadTop(); }
 $('#dong').onchange = e => setDong(e.target.value);
@@ -149,7 +155,7 @@ function fillApts() {
   const list = APTS.filter(a => !S.dong || a.dong.split(' ')[0] === S.dong), by = {};
   list.forEach(a => (by[a.dong.split(' ')[0]] ??= []).push(a));
   const opt = l => l.sort((a, b) => a.name.replaceAll(' ', '').localeCompare(b.name.replaceAll(' ', ''), 'ko', { numeric: true })).map(a => `<option value="${esc(a.k)}">${esc(a.name)}</option>`).join('');
-  $('#apt').innerHTML = `<option value="" disabled>아파트 선택 (${list.length}개)</option>` + (S.dong ? opt(list) : Object.keys(by).sort().map(d => `<optgroup label="${esc(d)}">${opt(by[d])}</optgroup>`).join(''));
+  $('#apt').innerHTML = `<option value="" disabled>아파트 선택 (${list.length}개)</option>` + (S.dong ? opt(list) : firstDong(Object.keys(by).sort()).map(d => `<optgroup label="${esc(d)}">${opt(by[d])}</optgroup>`).join(''));
   syncApt();
 }
 function syncApt() {
@@ -393,8 +399,11 @@ $('#period').onclick = e => {
   S.period = v; S.picked = false; S.base = v === 'day' ? '' : TODAY;   // 일간은 신고가 있는 가장 최근 날짜
   pressed($('#period'), v); loadTop();
 };
-$('#type').onclick = e => { const v = e.target.dataset.v; if (!v || v === S.type) return; S.type = v; pressed($('#type'), v); if (S.period === 'day' && !S.picked) S.base = ''; loadTop(); };
-$('#sort').onchange = e => { S.sort = e.target.value; loadTop(); };
+$('#type').onclick = e => { const v = e.target.dataset.v; if (!v || v === S.type) return; S.type = v; pressed($('#type'), v);
+  // 월세는 평당가로 비교할 수 없어 최고가 순으로 바꾼다
+  $('#sort [data-v=ppa]').disabled = v === 'wolse'; if (v === 'wolse' && S.sort === 'ppa') { S.sort = 'price'; pressed($('#sort'), 'price'); }
+  if (S.period === 'day' && !S.picked) S.base = ''; loadTop(); };
+$('#sort').onclick = e => { const v = e.target.dataset.v; if (!v || v === S.sort) return; S.sort = v; pressed($('#sort'), v); loadTop(); };
 $('#radius').onclick = e => { const v = e.target.dataset.v; if (!v || !S.key) return; S.radius = v; pressed($('#radius'), v); S.loading = Promise.all([S.loading, loadShops(S.key, aptSeq)]); };
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => APT && $('#chart') && renderPrice(), 200); });
 
