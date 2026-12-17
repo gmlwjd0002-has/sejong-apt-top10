@@ -792,11 +792,16 @@ def api_shops(q):
             'buildings': [[b, n, first[b]] for b, n in blds.most_common(8)], 'rows': rows}
 
 
+def api_apts(q):
+    return {'apts': [{'k': a['k'], 'name': a['name'], 'dong': a['dong']} for a in registry().values()]}
+
+
 def api_office(q):
     return {'lat': OFFICE[0], 'lon': OFFICE[1], 'bus': near(*OFFICE, ['bus'], 4, 500)[0]}
 
 
-ROUTES = {'/api/top': api_top, '/api/apt': api_apt, '/api/infra': api_infra, '/api/shops': api_shops, '/api/office': api_office}
+ROUTES = {'/api/top': api_top, '/api/apt': api_apt, '/api/infra': api_infra, '/api/shops': api_shops, '/api/office': api_office,
+          '/api/apts': api_apts}
 
 
 # ---------------------------------------------------------------- 웹 서버
