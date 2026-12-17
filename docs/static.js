@@ -122,6 +122,9 @@ window.STATIC_API = (() => {
       return { id, title, ...r, wait: !r.items.length && !ks.some(x => got.has(x)) && ks.some(x => !P.parts[P.kindPart[x]]) };
     }) };
   }
+  async function apts() {
+    return { apts: Object.values((await load('apts')).apts).map(({ k, name, dong }) => ({ k, name, dong })) };
+  }
   async function office() {
     const P = await load('pois');
     return { bus: near(P.parts.bus || [], 36.4850399, 127.2996146, ['bus'], 4, 500).items };
@@ -130,5 +133,5 @@ window.STATIC_API = (() => {
   load('apts').then(d => {
     document.querySelector('.src').insertAdjacentText('afterbegin', `데이터 갱신일 ${d.built.replaceAll('-', '.')}. `);
   }).catch(() => {});
-  return (path, q) => ({ top, apt: detail, infra, shops, office }[path](q));
+  return (path, q) => ({ top, apts, apt: detail, infra, shops, office }[path](q));
 })();

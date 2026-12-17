@@ -55,7 +55,7 @@ function range() {
 const hasMap = typeof L !== 'undefined';
 const tiles = m => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
-let map, pins = {}, shopMap, shopLayer;
+let map, pins = {};
 if (hasMap) {
   map = L.map('map', { scrollWheelZoom: false }).setView([36.49, 127.265], 14);
   tiles(map);
@@ -76,6 +76,7 @@ function drawPins(items) {
 }
 function focusPin(k) {
   if (!hasMap) return;
+  for (const id in pins) if (pins[id].extra && id !== k) { pins[id].m.remove(); delete pins[id]; }
   for (const [id, p] of Object.entries(pins)) {
     p.m.setIcon(pinIcon(p.rank, id === k)).setZIndexOffset(id === k ? 1000 : 0);
     p.m.closeTooltip();
@@ -83,7 +84,16 @@ function focusPin(k) {
   if (pins[k]) { map.setView(pins[k].m.getLatLng(), 16); pins[k].m.openTooltip(); }
 }
 
+// TOP 10 밖의 단지를 골랐을 때 지도에 표시
+function extraPin(a) {
+  if (!hasMap || pins[a.k] || !a.lat) return;
+  const m = L.marker([a.lat, a.lon], { icon: pinIcon('집', true), alt: a.name }).addTo(map).bindTooltip(esc(a.name), { direction: 'top', offset: [0, -16] });
+  pins[a.k] = { m, rank: '집', extra: true };
+  focusPin(a.k);
+}
+
 /* ---------- TOP 10 ---------- */
+let TOP = null, INFRA = null;
 async function loadTop() {
   const seq = ++topSeq, ol = $('#top');
   closeCal();
@@ -95,7 +105,8 @@ async function loadTop() {
     if (seq !== topSeq) return;
     ol.classList.remove('busy');
     if (S.period === 'day') { S.base = d.from; $('#datelabel').textContent = dot(d.from); }
-    renderDongs(d);
+    TOP = d;
+    renderDongs(d); fillApts();
     $('#topnote').textContent = d.total
       ? `${S.dong || '세종시 전체'} ${TYPE[S.type]} 신고 ${n0(d.total)}건, ${n0(d.complexes)}개 단지 중 ${S.sort === 'count' ? '거래가 많은' : S.type === 'wolse' && S.sort === 'price' ? '월세가 높은' : S.sort === 'ppa' ? '3.3㎡당 가격이 높은' : '가격이 높은'} 순. 단지마다 대표 거래 1건`
       : '';
@@ -133,13 +144,28 @@ $('#dongs').onclick = e => {
 
 $('#top').onclick = e => { const b = e.target.closest('button[data-k]'); if (b) select(b.dataset.k); };
 
+let APTS = [];
+function fillApts() {
+  const list = APTS.filter(a => !S.dong || a.dong.split(' ')[0] === S.dong), by = {};
+  list.forEach(a => (by[a.dong.split(' ')[0]] ??= []).push(a));
+  const opt = l => l.sort((a, b) => a.name.replaceAll(' ', '').localeCompare(b.name.replaceAll(' ', ''), 'ko', { numeric: true })).map(a => `<option value="${esc(a.k)}">${esc(a.name)}</option>`).join('');
+  $('#apt').innerHTML = `<option value="" disabled>아파트 선택 (${list.length}개)</option>` + (S.dong ? opt(list) : Object.keys(by).sort().map(d => `<optgroup label="${esc(d)}">${opt(by[d])}</optgroup>`).join(''));
+  syncApt();
+}
+function syncApt() {
+  $('#apt').value = S.key || '';
+  if ($('#apt').selectedIndex < 0) $('#apt').value = '';
+}
+$('#apt').onchange = e => select(e.target.value);
+api('apts', {}).then(d => { APTS = d.apts; fillApts(); }).catch(e => { console.error(e); $('#apt').innerHTML = '<option value="">목록을 불러오지 못했습니다</option>'; });
+
 function select(k) {
   document.querySelectorAll('#top button[data-k]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
   focusPin(k);
-  if (S.key === k) return;
-  S.key = k;
+  if (S.key === k) { if (APT?.apt.k === k) extraPin(APT.apt); return; }
+  S.key = k; syncApt();
   const seq = ++aptSeq;
-  loadApt(k, seq); loadInfra(k, seq); loadShops(k, seq);
+  S.loading = Promise.all([loadApt(k, seq), loadInfra(k, seq), loadShops(k, seq)]);
 }
 
 /* ---------- 단지 상세 ---------- */
@@ -150,7 +176,7 @@ async function loadApt(k, seq) {
   try {
     const d = await api('apt', { k });
     if (seq !== aptSeq) return;
-    APT = d; renderApt(d);
+    APT = d; renderApt(d); extraPin(d.apt);
   } catch (e) {
     if (seq !== aptSeq) return;
     $('#aptTitle').innerHTML = ''; $('#price').innerHTML = '';
@@ -271,6 +297,7 @@ async function loadInfra(k, seq) {
   try {
     const d = await api('infra', { k });
     if (seq !== aptSeq) return;
+    INFRA = { ...d, k };
     const label = i => i.t === 'station' ? `${i.name}${/역$/.test(i.name) ? '' : '역'}${i.sub ? ' (지하철)' : ''}` : i.name;
     box.innerHTML = (d.approx ? '<p class="warn">이 단지는 정확한 좌표를 찾지 못해 동네 중심을 기준으로 계산했습니다.</p>' : '') +
       (d.groups.some(g => g.wait) ? '<p class="warn">일부 시설은 무료 지도 데이터 서버(OpenStreetMap)의 응답을 기다리고 있습니다. ' + (d.static ? '다음 데이터 갱신 때' : '받는 대로 이 화면에') + ' 채워집니다.</p>' : '') +
@@ -284,7 +311,7 @@ async function loadInfra(k, seq) {
 }
 
 /* ---------- 상권 ---------- */
-let SHOP = null, F = { q: '', major: '', n: 30 };
+let SHOP = null;
 const QUICK = [['음식점', r => r[1] === '음식' && !/카페|주점/.test(r[3])], ['카페', r => r[3] === '카페'], ['편의점', r => r[3] === '편의점'],
   ['학원', r => r[1] === '교육' && /학원/.test(r[3])], ['병의원', r => r[1] === '보건의료' && /의원|병원/.test(r[2])], ['약국', r => r[3] === '약국'],
   ['미용실', r => r[3] === '미용실'], ['빵집', r => /빵|도넛|제과/.test(r[3])], ['세탁소', r => /세탁/.test(r[3])], ['부동산', r => /부동산 중개/.test(r[3])]];
@@ -296,57 +323,24 @@ async function loadShops(k, seq) {
   try {
     const d = await api('shops', { k, r: rad });
     if (seq !== aptSeq || rad !== S.radius) return;
-    SHOP = d; F = { q: '', major: '', n: 30 };
+    SHOP = d; SHOP.k = k;
     renderShops(d);
-  } catch (e) { if (seq === aptSeq) { shopMap = null; fail(box, e, () => loadShops(k, seq)); } }
+  } catch (e) { if (seq === aptSeq) fail(box, e, () => loadShops(k, seq)); }
   if (seq === aptSeq) box.classList.remove('busy');
 }
 
 function renderShops(d) {
   const box = $('#shops');
-  if (shopMap) { shopMap.remove(); shopMap = null; }
   if (!d.total) { box.innerHTML = `<div class="panel msg">반경 ${distText(d.radius)} 안에 등록된 상가가 없습니다. 반경을 넓혀 보세요.</div>`; return; }
-  const bars = (list, btn) => { const m = Math.max(...list.map(x => x[1])); return list.map(([n, c]) => `<${btn ? 'button' : 'div'} class="bar" ${btn ? `data-major="${esc(n)}"` : ''}><span>${esc(n)}</span><span class="track"><i style="width:${c / m * 78}%"></i>${n0(c)}</span></${btn ? 'button' : 'div'}>`).join(''); };
+  const bars = list => { const m = Math.max(...list.map(x => x[1])); return list.map(([n, c]) => `<div class="bar"><span>${esc(n)}</span><span class="track"><i style="width:${c / m * 78}%"></i>${n0(c)}</span></div>`).join(''); };
   box.innerHTML = `<div class="quick"><div><span>전체 점포</span><b>${n0(d.total)}</b></div>${QUICK.map(([n, f]) => `<div><span>${n}</span><b>${n0(d.rows.filter(f).length)}</b></div>`).join('')}</div>
     <div class="shopgrid">
-      <div class="panel pad"><h3>업종별 점포 수</h3>${bars(d.major, true)}</div>
+      <div class="panel pad"><h3>업종별 점포 수</h3>${bars(d.major)}</div>
       <div class="panel pad"><h3>많은 세부 업종</h3>${bars(d.minor.slice(0, 10))}</div>
       <div class="panel pad"><h3>상가가 많은 건물</h3><ul class="plain">${d.buildings.map(([n, c, m]) => `<li><span>${esc(n)}</span><span>${n0(c)}곳 · ${distText(m)}</span></li>`).join('')}</ul></div>
       ${d.brands.length ? `<div class="panel pad span"><h3>주변 브랜드 매장</h3><div class="chips">${d.brands.map(([n, c, m]) => `<span class="chip">${esc(n)}${c > 1 ? ` ${c}곳` : ''} · ${distText(m)}</span>`).join('')}</div></div>` : ''}
-      <div class="panel pad span"><h3>점포 찾기</h3>
-        <div class="filters"><input class="search" id="sq" type="search" placeholder="상호나 업종 검색 (예: 소아과, 스타벅스)" aria-label="상호나 업종 검색">
-          <select id="sm" aria-label="업종"><option value="">전체 업종</option>${d.major.map(([n]) => `<option>${esc(n)}</option>`).join('')}</select><span class="hint" id="sc"></span></div>
-        <div id="smap"></div>
-        <div style="overflow-x:auto"><table><thead><tr><th>상호</th><th>업종</th><th>건물·주소</th><th class="r">층</th><th class="r">거리</th></tr></thead><tbody id="sb"></tbody></table></div>
-        <button class="btn more" id="smore">더 보기</button></div></div>
+    </div>
     <p class="hint" style="margin-top:10px">소상공인시장진흥공단 ${d.ym ? `${d.ym.slice(0, 4)}년 ${+d.ym.slice(4)}월` : ''} 기준. 은행·관공서 등은 이 자료에 없으며, 폐업이나 신규 개업이 늦게 반영될 수 있습니다.</p>`;
-  box.querySelectorAll('[data-major]').forEach(b => b.onclick = () => { F.major = $('#sm').value = b.dataset.major; F.n = 30; listShops(); $('#sq').scrollIntoView({ block: 'center' }); });
-  $('#sq').oninput = e => { F.q = e.target.value.trim().toLowerCase(); F.n = 30; listShops(); };
-  $('#sm').onchange = e => { F.major = e.target.value; F.n = 30; listShops(); };
-  $('#smore').onclick = () => { F.n += 50; listShops(); };
-  const g = APT && APT.apt.k === S.key && APT.apt.lat ? APT.apt : pins[S.key] && { lat: pins[S.key].m.getLatLng().lat, lon: pins[S.key].m.getLatLng().lng };
-  if (hasMap && g) {
-    shopMap = L.map('smap', { scrollWheelZoom: false, preferCanvas: true }).setView([g.lat, g.lon], 15);
-    tiles(shopMap);
-    const c = L.circle([g.lat, g.lon], { radius: d.radius, color: '#0e5a4a', weight: 1.5, fillOpacity: .05 }).addTo(shopMap);
-    shopMap.fitBounds(c.getBounds());
-    L.marker([g.lat, g.lon], { icon: pinIcon('집', true), interactive: false }).addTo(shopMap);
-    shopLayer = L.layerGroup().addTo(shopMap);
-  }
-  listShops();
-}
-
-function listShops() {
-  const rows = SHOP.rows.filter(r => (!F.major || r[1] === F.major) && (!F.q || (r[0] + r[2] + r[3] + r[4]).toLowerCase().includes(F.q)));
-  $('#sc').textContent = `${n0(rows.length)}곳`;
-  $('#sb').innerHTML = rows.slice(0, F.n).map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="r">${esc(r[5])}</td><td class="r">${distText(r[8])}</td></tr>`).join('') || '<tr><td colspan="5" class="msg">조건에 맞는 점포가 없습니다.</td></tr>';
-  $('#smore').hidden = rows.length <= F.n;
-  if (!shopMap) return;
-  shopLayer.clearLayers();
-  const spot = {};
-  rows.forEach(r => (spot[r[6] + ',' + r[7]] ??= []).push(r));
-  Object.values(spot).forEach(v => L.circleMarker([v[0][6], v[0][7]], { radius: Math.min(4 + Math.sqrt(v.length) * 1.4, 18), color: '#fff', weight: 1.5, fillColor: '#257de0', fillOpacity: .75 })
-    .bindPopup(`<b>${esc(v[0][4])}</b> ${v.length}곳<br>${v.slice(0, 12).map(r => esc(r[0])).join('<br>')}${v.length > 12 ? `<br>외 ${v.length - 12}곳` : ''}`).addTo(shopLayer));
 }
 
 /* ---------- 달력 ---------- */
@@ -401,7 +395,7 @@ $('#period').onclick = e => {
 };
 $('#type').onclick = e => { const v = e.target.dataset.v; if (!v || v === S.type) return; S.type = v; pressed($('#type'), v); if (S.period === 'day' && !S.picked) S.base = ''; loadTop(); };
 $('#sort').onchange = e => { S.sort = e.target.value; loadTop(); };
-$('#radius').onclick = e => { const v = e.target.dataset.v; if (!v || !S.key) return; S.radius = v; pressed($('#radius'), v); loadShops(S.key, aptSeq); };
+$('#radius').onclick = e => { const v = e.target.dataset.v; if (!v || !S.key) return; S.radius = v; pressed($('#radius'), v); S.loading = Promise.all([S.loading, loadShops(S.key, aptSeq)]); };
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => APT && $('#chart') && renderPrice(), 200); });
 
 /* ---------- 약도 ---------- */
