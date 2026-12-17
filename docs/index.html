@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세종시 아파트 TOP 10 | 심플부동산</title>
+<meta name="description" content="세종시 아파트 매매·전세·월세 실거래가 TOP 10과 단지, 생활인프라, 상권 정보">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>세종시 아파트 TOP 10</h1>
+  <a class="ad" href="tel:010-8270-5700" aria-label="심플부동산에 전화하기 010-8270-5700">
+    <img src="logo.svg" alt="" width="34" height="34">
+    <span><b>심플부동산</b> 010-8270-5700<small>세종시 아파트 매매·전세·월세 상담</small></span>
+  </a>
+</header>
+
+<main>
+  <section class="controls" aria-label="조회 조건">
+    <div class="seg" id="period" role="group" aria-label="기간 단위">
+      <button data-v="day">일간</button><button data-v="week">주간</button><button data-v="month" aria-pressed="true">월간</button><button data-v="range">기간선택</button>
+    </div>
+    <div class="datewrap">
+      <button class="datebtn" id="datebtn" aria-haspopup="dialog" aria-expanded="false">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 5h14v12H3zM3 9h14M7 2.5V6m6-3.5V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span id="datelabel">불러오는 중</span>
+      </button>
+      <div class="cal" id="cal" role="dialog" aria-label="날짜 선택" hidden></div>
+    </div>
+    <label class="sort">지역
+      <select id="dong"><option value="">세종시 전체</option></select>
+    </label>
+    <label class="sort2">순위 기준
+      <select id="sort"><option value="price">최고가</option><option value="ppa">3.3㎡당 가격</option><option value="count">거래량</option></select>
+    </label>
+  </section>
+
+  <section class="rank">
+    <div class="panel list">
+      <div class="panelhead">
+        <h2>실거래가 TOP 10</h2>
+        <div class="tabs" id="type" role="group" aria-label="거래 유형">
+          <button data-v="sale" aria-pressed="true">매매</button><button data-v="jeonse">전세</button><button data-v="wolse">월세</button>
+        </div>
+      </div>
+      <p class="note" id="topnote"></p>
+      <ol id="top" class="toplist"></ol>
+    </div>
+    <div class="panel mapbox">
+      <div id="map" aria-label="아파트 위치 지도"></div>
+    </div>
+  </section>
+
+  <section class="dongs">
+    <div class="sechead"><h2>동별 시세 비교</h2><span class="hint" id="dongnote"></span></div>
+    <div class="panel pad" id="dongs"></div>
+  </section>
+
+  <div id="detail">
+    <section class="title" id="aptTitle" aria-live="polite"></section>
+
+    <section>
+      <h2>단지 정보</h2>
+      <div id="info"></div>
+    </section>
+
+    <section>
+      <div class="sechead"><h2>시세 추이</h2>
+        <label>전용면적 <select id="area"></select></label></div>
+      <div id="price"></div>
+    </section>
+
+    <section>
+      <div class="sechead"><h2>생활 인프라</h2><span class="hint">단지 중심에서 잰 직선거리</span></div>
+      <div id="infra"></div>
+    </section>
+
+    <section>
+      <div class="sechead"><h2>주변 상권</h2>
+        <div class="seg small" id="radius" role="group" aria-label="상권 반경">
+          <button data-v="300">300m</button><button data-v="500" aria-pressed="true">500m</button><button data-v="1000">1km</button>
+        </div></div>
+      <div id="shops"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="foot">
+    <div class="office">
+      <div class="brand"><img src="logo.svg" alt="" width="46" height="46"><strong>세종시 심플부동산</strong></div>
+      <dl>
+        <dt>대표</dt><dd>노희정</dd>
+        <dt>전화번호</dt><dd><a href="tel:010-8270-5700">010-8270-5700</a></dd>
+        <dt>주소</dt><dd>세종시 한누리대로 2016 타임빌딩 107호</dd>
+      </dl>
+      <div class="links">
+        <a class="btn primary" href="tel:010-8270-5700">전화 상담</a>
+        <a class="btn" target="_blank" rel="noopener" href="https://map.kakao.com/link/to/심플부동산,36.4850399,127.2996146">카카오맵 길찾기</a>
+        <a class="btn" target="_blank" rel="noopener" href="https://map.naver.com/p/search/세종 한누리대로 2016">네이버 지도</a>
+      </div>
+    </div>
+    <figure class="way">
+      <div id="officemap" aria-label="심플부동산 약도"></div>
+      <figcaption id="officebus"></figcaption>
+    </figure>
+  </div>
+  <p class="src">자료: 국토교통부 실거래가·건축물대장, 소상공인시장진흥공단 상가정보, OpenStreetMap 기여자. 실거래 신고 기한은 계약 후 30일이라 최근 거래는 늦게 반영될 수 있고, 해제 신고된 거래는 제외했습니다. 참고용이며 법적 효력이 없습니다.</p>
+</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="static.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
