@@ -1,0 +1,38 @@
+name: 데이터 갱신
+
+on:
+  schedule:
+    - cron: '0 21 * * *'   # 매일 오전 6시 (한국 시간)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: update-data
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - name: 키 등록 확인
+        id: key
+        run: |
+          if [ -n "$DATA_GO_KR_KEY" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"
+          else echo "::notice::DATA_GO_KR_KEY 시크릿이 없어 갱신을 건너뜁니다."; fi
+      - if: steps.key.outputs.ok
+        uses: actions/checkout@v4
+      - if: steps.key.outputs.ok
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: steps.key.outputs.ok
+        run: python build_static.py
+      - if: steps.key.outputs.ok
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          git diff --cached --quiet || (git commit -m "데이터 갱신" && git push)
