@@ -7,7 +7,7 @@
   box.setAttribute('aria-hidden', 'true');
   document.body.append(box);
 
-  const ceo = `<div class="r-ceo"><img src="ceo.jpg" width="92" height="92" alt=""><div><b>세종시 심플부동산</b><span>대표 노희정</span><strong>010-8270-5700</strong><span>세종시 한누리대로 2016 타임빌딩 107호</span></div></div>`;
+  const ceo = `<div class="r-ceo"><img src="ceo.jpg" width="92" height="92" alt=""><div><b>세종시 심플부동산</b><span>대표 노희정, 중개사무소 등록번호 36110-2025-00015</span><strong>010-8270-5700</strong><span>세종시 한누리대로 2016 타임빌딩 107호</span></div></div>`;
   const sheet = (title, sub, body, no) => `<section class="sheet"><header><div><h1>${title}</h1><p>${sub}</p></div>
     <div class="r-brand"><img src="logo.svg?v=2" width="30" height="30" alt=""><span><b>심플부동산</b><br>010-8270-5700</span></div></header>
     ${body}<footer>자료: 국토교통부, 소상공인시장진흥공단, © OpenStreetMap 기여자. ${dot(TODAY)} 출력, 참고용이며 법적 효력이 없습니다.<span>${no} / 3</span></footer></section>`;
